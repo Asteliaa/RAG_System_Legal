@@ -1,0 +1,109 @@
+version: '3.9'
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: legal-rag-backend
+    working_dir: /app
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app:/app/.venv/lib/python3.12/site-packages:/app/.venv/lib64/python3.12/site-packages
+      - CHROMA_HOST=chroma
+      - CHROMA_PORT=8000
+      - CHROMA_ENABLED=true
+      - LLM_API_BASE=http://ollama:11434
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - EMBEDDING_PROVIDER=auto
+    env_file:
+      - ../.env
+    volumes:
+      - ../:/app
+      - ../.venv:/app/.venv
+      - ../data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+    depends_on:
+      - chroma
+      - mlflow
+      - ollama
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    container_name: legal-rag-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      - VITE_API_BASE_URL=/api
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  chroma:
+    image: chromadb/chroma:1.0.20
+    container_name: legal-rag-chroma
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/local/bin/chroma --version >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mlflow:
+    image: python:3.12-slim
+    container_name: legal-rag-mlflow
+    working_dir: /app
+    ports:
+      - "5000:5000"
+    environment:
+      - PYTHONPATH=/app:/app/.venv/lib/python3.12/site-packages:/app/.venv/lib64/python3.12/site-packages
+    env_file:
+      - ../.env
+    volumes:
+      - ../:/app
+      - ../.venv:/app/.venv
+      - mlflow-data:/mlruns
+    command: python -m mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////app/mlflow.db --default-artifact-root /mlruns
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000', timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: legal-rag-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  chroma-data:
+  mlflow-data:
+  ollama-data:

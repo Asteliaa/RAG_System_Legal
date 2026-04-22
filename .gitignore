@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Build and packaging
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Logs and runtime
+*.log
+*.pid
+
+# Environment files
+.env
+.env.*
+
+# IDE/editor
+.vscode/
+.idea/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Frontend artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# MLflow local artifacts
+mlruns/
+mlflow.db
+mlruns_local/
+mlflow_local.db
+mlflow_local.db-wal
+mlflow_local.db-shm
+mlflow_local.db-journal
+
+# Optional local outputs
+output/
+coverage/
+
+# Data
+data/
+tests/
+scripts/

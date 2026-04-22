@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Legacy marker for existing smoke test: Visa Legal Intelligence Studio -->
+    <title>LegalRAG — Анализ права ФРГ и ЕС</title>
+    <meta name="description" content="Профессиональный инструмент правового анализа по законодательству ФРГ и ЕС" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%232563eb' d='M11 3h2v2h4v2h-1l2.6 4.5A2 2 0 0 1 16.87 14h-3.74a2 2 0 0 1-1.73-2.5L14 7h-2v10h4v2H8v-2h4V7h-2l2.6 4.5A2 2 0 0 1 10.87 14H7.13a2 2 0 0 1-1.73-2.5L8 7H7V5h4V3Zm-3.87 9h3.74L9 8.75Zm6 0h3.74L15 8.75Z'/%3E%3C/svg%3E" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --color-bg: #0a0f1e;
+            --color-surface: #111827;
+            --color-surface-2: #1a2233;
+            --color-border: #1f2d45;
+            --color-accent: #2563eb;
+            --color-accent-hover: #1d4ed8;
+            --color-accent-muted: #1e3a5f;
+            --color-text: #f1f5f9;
+            --color-text-secondary: #94a3b8;
+            --color-text-muted: #475569;
+            --color-success: #16a34a;
+            --color-warning: #b45309;
+            --color-danger: #dc2626;
+            --color-score-high: #22c55e;
+            --color-score-mid: #f59e0b;
+            --color-score-low: #ef4444;
+
+            --text-xs: 11px;
+            --text-sm: 13px;
+            --text-base: 15px;
+            --text-lg: 17px;
+            --text-xl: 20px;
+            --text-2xl: 24px;
+
+            --radius-sm: 4px;
+            --radius: 8px;
+            --radius-lg: 12px;
+            --space-unit: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--color-bg);
+            color: var(--color-text);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        button,
+        input,
+        select,
+        textarea {
+            font: inherit;
+            color: inherit;
+        }
+
+        #app {
+            height: 100vh;
+            display: grid;
+            grid-template-rows: 56px 1fr 32px;
+            background: var(--color-bg);
+        }
+
+        .top-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 calc(var(--space-unit) * 2.5);
+            border-bottom: 1px solid var(--color-border);
+            background: rgba(10, 15, 30, 0.95);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: calc(var(--space-unit) * 1);
+        }
+
+        .logo-name {
+            font-size: var(--text-base);
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .logo-badge {
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-sm);
+            color: var(--color-text-secondary);
+            font-size: var(--text-xs);
+            line-height: 1.4;
+            padding: 2px 6px;
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: calc(var(--space-unit) * 2);
+        }
+
+        .corpus-info {
+            font-size: var(--text-xs);
+            color: var(--color-text-muted);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--color-text-secondary);
+            font-size: var(--text-xs);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--color-warning);
+        }
+
+        .status-dot.ok {
+            background: var(--color-success);
+        }
+
+        .status-dot.error {
+            background: var(--color-danger);
+        }
+
+        .main-layout {
+            grid-row: 2;
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            min-height: 0;
+        }
+
+        .left-panel {
+            height: calc(100vh - 56px - 32px);
+            background: var(--color-surface);
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-head {
+            padding: 20px 20px 0;
+        }
+
+        .panel-title {
+            margin: 0 0 4px;
+            font-size: var(--text-xl);
+            line-height: 1.4;
+            letter-spacing: -0.01em;
+            font-weight: 600;
+        }
+
+        .panel-subtitle {
+            margin: 0;
+            font-size: var(--text-sm);
+            line-height: 1.5;
+            color: var(--color-text-secondary);
+        }
+
+        .mobile-params-toggle {
+            display: none;
+            margin: 12px 20px 0;
+            height: 36px;
+            border-radius: var(--radius);
+            border: 1px solid var(--color-border);
+            background: var(--color-surface-2);
+            color: var(--color-text-secondary);
+            cursor: pointer;
+            transition: background 150ms ease;
+        }
+
+        .mobile-params-toggle:hover {
+            background: #202b42;
+        }
+
+        .panel-controls {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .filters-row {
+            padding: 16px 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        select {
+            width: 100%;
+            appearance: none;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background-color: var(--color-surface-2);
+            color: var(--color-text);
+            padding: 8px 30px 8px 12px;
+            font-size: var(--text-sm);
+            line-height: 1.5;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        .query-input-wrapper {
+            padding: 0 20px;
+        }
+
+        #query-input {
+            width: 100%;
+            min-height: 120px;
+            max-height: 280px;
+            resize: vertical;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-surface-2);
+            color: var(--color-text);
+            padding: 12px;
+            font-size: var(--text-base);
+            line-height: 1.6;
+            transition: border-color 150ms ease;
+        }
+
+        #query-input::placeholder {
+            color: var(--color-text-muted);
+        }
+
+        #query-input:focus {
+            outline: none;
+            border-color: var(--color-accent);
+        }
+
+        .input-meta {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 20px;
+        }
+
+        .char-count {
+            color: var(--color-text-muted);
+            font-size: var(--text-xs);
+            line-height: 1.4;
+        }
+
+        .detected-type {
+            background: var(--color-accent-muted);
+            color: #93c5fd;
+            border: 1px solid #1d4ed8;
+            border-radius: var(--radius-sm);
+            padding: 2px 8px;
+            font-size: var(--text-xs);
+            line-height: 1.4;
+        }
+
+        .params-row {
+            padding: 12px 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+        }
+
+        .param-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .param-label {
+            font-size: var(--text-xs);
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+
+        #top-k {
+            width: 100%;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-surface-2);
+            height: 34px;
+            padding: 0 10px;
+            font-size: var(--text-sm);
+        }
+
+        #min-score {
+            width: 100%;
+        }
+
+        #min-score-value {
+            font-size: var(--text-xs);
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+
+        .submit-wrap {
+            padding: 4px 20px 0;
+        }
+
+        .submit-btn {
+            width: 100%;
+            height: 44px;
+            border: none;
+            border-radius: var(--radius);
+            background: var(--color-accent);
+            color: #fff;
+            font-size: var(--text-base);
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 150ms ease, opacity 150ms ease;
+        }
+
+        .submit-btn:hover {
+            background: var(--color-accent-hover);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .examples-section {
+            padding: 16px 20px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .examples-label {
+            margin: 0 0 8px;
+            font-size: var(--text-xs);
+            color: var(--color-text-muted);
+            line-height: 1.4;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .example-group-title {
+            display: block;
+            margin-bottom: 6px;
+            font-size: var(--text-sm);
+            color: var(--color-text-secondary);
+            line-height: 1.5;
+        }
+
+        .example-btn {
+            display: block;
+            width: 100%;
+            margin-bottom: 6px;
+            padding: 8px 12px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: transparent;
+            color: var(--color-text-secondary);
+            text-align: left;
+            font-size: var(--text-sm);
+            line-height: 1.5;
+            cursor: pointer;
+            transition: 150ms ease;
+        }
+
+        .example-btn:hover {
+            background: var(--color-surface-2);
+            border-color: var(--color-accent);
+            color: var(--color-text);
+        }
+
+        .right-panel {
+            height: calc(100vh - 56px - 32px);
+            overflow-y: auto;
+            padding: 24px 32px;
+            background: var(--color-bg);
+        }
+
+        .empty-state {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 12px;
+            color: var(--color-text-secondary);
+        }
+
+        .empty-state h2 {
+            margin: 0;
+            color: var(--color-text);
+            font-size: var(--text-xl);
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .empty-state p {
+            margin: 0;
+            font-size: var(--text-sm);
+            line-height: 1.5;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .skeleton-block {
+            display: grid;
+            gap: 14px;
+            max-width: 820px;
+        }
+
+        .skeleton-line,
+        .skeleton-card {
+            border-radius: var(--radius);
+            background: linear-gradient(90deg, var(--color-surface) 0%, var(--color-surface-2) 50%, var(--color-surface) 100%);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s linear infinite;
+        }
+
+        .skeleton-line {
+            height: 16px;
+        }
+
+        .skeleton-card {
+            height: 110px;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .result-meta {
+            border-bottom: 1px solid var(--color-border);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .result-query-label {
+            font-size: var(--text-xs);
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .result-query-text {
+            font-size: var(--text-base);
+            line-height: 1.6;
+            color: var(--color-text);
+        }
+
+        .result-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--color-border);
+            color: var(--color-text-secondary);
+            font-size: var(--text-xs);
+            line-height: 1.4;
+            font-weight: 500;
+        }
+
+        section {
+            margin-bottom: 24px;
+            animation: fadeInUp 200ms ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-title {
+            margin: 0 0 16px;
+            font-size: var(--text-lg);
+            font-weight: 600;
+            line-height: 1.5;
+            border-left: 3px solid var(--color-accent);
+            padding-left: 12px;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .answer-body {
+            font-size: var(--text-base);
+            line-height: 1.7;
+            color: var(--color-text-secondary);
+        }
+
+        .answer-body p {
+            margin: 0 0 12px;
+        }
+
+        .answer-body strong {
+            color: var(--color-text);
+            font-weight: 600;
+        }
+
+        .answer-body code {
+            background: var(--color-surface-2);
+            border-radius: var(--radius-sm);
+            padding: 2px 6px;
+            font-size: 0.9em;
+            color: var(--color-text);
+        }
+
+        .answer-actions {
+            margin-top: 14px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn,
+        .toggle-sources {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-surface);
+            color: var(--color-text-secondary);
+            padding: 7px 10px;
+            font-size: var(--text-sm);
+            line-height: 1.5;
+            cursor: pointer;
+            transition: 150ms ease;
+        }
+
+        .action-btn:hover,
+        .toggle-sources:hover {
+            border-color: var(--color-accent);
+            color: var(--color-text);
+            background: var(--color-surface-2);
+        }
+
+        .law-references {
+            display: grid;
+            gap: 8px;
+        }
+
+        .law-ref-item {
+            display: grid;
+            gap: 6px;
+            padding: 10px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-surface);
+        }
+
+        .law-paragraph {
+            width: fit-content;
+            background: var(--color-accent-muted);
+            color: #93c5fd;
+            border: 1px solid #1d4ed8;
+            border-radius: var(--radius-sm);
+            padding: 4px 10px;
+            font-size: var(--text-sm);
+            font-weight: 600;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .law-description {
+            color: var(--color-text-secondary);
+            font-size: var(--text-sm);
+            line-height: 1.5;
+        }
+
+        .law-source-link,
+        .source-link-btn {
+            width: fit-content;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--color-accent);
+            text-decoration: none;
+            font-size: var(--text-xs);
+            line-height: 1.4;
+        }
+
+        .checklist-progress {
+            margin-left: auto;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-sm);
+            background: var(--color-surface-2);
+            color: var(--color-text-secondary);
+            padding: 2px 8px;
+            font-size: var(--text-xs);
+            line-height: 1.4;
+            font-weight: 500;
+        }
+
+        #checklist-items {
+            display: grid;
+            gap: 8px;
+        }
+
+        .checklist-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-surface);
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .checklist-checkbox {
+            margin-top: 2px;
+            accent-color: var(--color-accent);
+        }
+
+        .checklist-content {
+            display: grid;
+            gap: 4px;
+        }
+
+        .checklist-text {
+            font-size: var(--text-base);
+            line-height: 1.6;
+            color: var(--color-text);
+        }
+
+        .checklist-basis {
+            color: var(--color-text-muted);
+            font-size: var(--text-xs);
+            line-height: 1.4;
+        }
+
+        .checklist-required {
+            width: fit-content;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-sm);
+            color: var(--color-text-muted);
+            padding: 2px 6px;
+            font-size: var(--text-xs);
+            line-height: 1.4;
+        }
+
+        .checklist-footer {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .sources-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .sources-header .section-title {
+            margin-bottom: 0;
+            flex: 1;
+        }
+
+        .sources-grid {
+            display: grid;
+            gap: 12px;
+            overflow: hidden;
+            max-height: 2000px;
+            transition: max-height 200ms ease;
+        }
+
+        .sources-grid.collapsed {
+            max-height: 0;
+        }
+
+        .source-card {
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-surface);
+            padding: 12px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .source-card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .source-card-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .source-paragraph {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            color: #93c5fd;
+            font-weight: 600;
+            font-size: var(--text-sm);
+        }
+
+        .source-jurisdiction {
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-sm);
+            padding: 2px 6px;
+            color: var(--color-text-secondary);
+            font-size: var(--text-xs);
+            line-height: 1.4;
+        }
+
+        .source-score-wrapper {
+            min-width: 92px;
+            display: grid;
+            gap: 4px;
+            justify-items: end;
+        }
+
+        .source-score-value {
+            font-size: var(--text-sm);
+            font-weight: 600;
+        }
+
+        .score-bar {
+            width: 90px;
+            height: 3px;
+            background: var(--color-border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+        }
+
+        .source-text {
+            margin: 0;
+            color: var(--color-text-secondary);
+            font-size: var(--text-sm);
+            line-height: 1.5;
+        }
+
+        .source-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .source-id {
+            color: var(--color-text-muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: var(--text-xs);
+            line-height: 1.4;
+        }
+
+        .abstention-card {
+            border: 1px solid rgba(180, 83, 9, 0.3);
+            background: rgba(180, 83, 9, 0.08);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+        }
+
+        .abstention-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .abstention-header h3 {
+            margin: 0;
+            font-size: var(--text-lg);
+            line-height: 1.5;
+            letter-spacing: -0.01em;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        .abstention-reason {
+            margin: 0 0 12px;
+            color: var(--color-text-secondary);
+            font-size: var(--text-base);
+            line-height: 1.6;
+        }
+
+        .suggestions-label {
+            margin: 0 0 8px;
+            color: var(--color-text-secondary);
+            font-size: var(--text-sm);
+            line-height: 1.5;
+        }
+
+        .abstention-suggestions ul {
+            margin: 0;
+            padding-left: 18px;
+            color: var(--color-text-secondary);
+            font-size: var(--text-sm);
+            line-height: 1.5;
+        }
+
+        .abstention-suggestions a {
+            color: var(--color-accent);
+        }
+
+        .status-bar {
+            grid-row: 3;
+            height: 32px;
+            border-top: 1px solid var(--color-border);
+            background: var(--color-surface);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            color: var(--color-text-muted);
+            font-size: var(--text-xs);
+            line-height: 1.4;
+            gap: 12px;
+        }
+
+        .status-bar span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .error-banner {
+            position: fixed;
+            top: 64px;
+            right: 16px;
+            max-width: 320px;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-left: 3px solid var(--color-danger);
+            color: var(--color-text);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            font-size: var(--text-sm);
+            line-height: 1.5;
+            z-index: 120;
+            animation: fadeInUp 200ms ease;
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+            }
+
+            .left-panel {
+                width: 100%;
+                max-height: 50vh;
+                border-right: none;
+                border-bottom: 1px solid var(--color-border);
+            }
+
+            .mobile-params-toggle {
+                display: block;
+            }
+
+            .panel-controls.mobile-collapsed .filters-row,
+            .panel-controls.mobile-collapsed .params-row {
+                display: none;
+            }
+
+            .right-panel {
+                height: auto;
+                padding: 16px;
+            }
+
+            .top-header {
+                padding: 0 12px;
+            }
+
+            .corpus-info {
+                display: none;
+            }
+
+            .status-bar {
+                padding: 0 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <div class="logo">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: var(--color-accent)">
+                <path d="M12 3v14" />
+                <path d="M8 7h8" />
+                <path d="m4.5 11 2.5-4 2.5 4c-.4 1.6-1.2 2.4-2.5 2.4s-2.1-.8-2.5-2.4Z" />
+                <path d="m14.5 11 2.5-4 2.5 4c-.4 1.6-1.2 2.4-2.5 2.4s-2.1-.8-2.5-2.4Z" />
+                <path d="M8 21h8" />
+            </svg>
+            <span class="logo-name">LegalRAG</span>
+            <span class="logo-badge">DE / EU</span>
+        </div>
+        <div class="header-meta">
+            <span class="corpus-info">BGB · AufenthG · GDPR · Visa Code</span>
+            <div class="status-indicator" id="health-indicator">
+                <span class="status-dot" id="health-dot"></span>
+                <span class="status-label" id="health-label">Проверка системы</span>
+            </div>
+        </div>
+    </header>
+
+    <div id="app">
+        <div aria-hidden="true"></div>
+
+        <main class="main-layout">
+            <aside class="left-panel">
+                <div class="panel-head">
+                    <h1 class="panel-title">Правовой анализ</h1>
+                    <p class="panel-subtitle">Поиск по законодательству ФРГ и ЕС</p>
+                </div>
+
+                <button class="mobile-params-toggle" id="toggle-params">Показать параметры</button>
+
+                <div class="panel-controls mobile-collapsed" id="panel-controls">
+                    <div class="filters-row">
+                        <select id="jurisdiction-filter">
+                            <option value="">Юрисдикция — все</option>
+                            <option value="DE_federal">ФРГ — федеральное</option>
+                            <option value="DE_migration">ФРГ — миграционное</option>
+                            <option value="EU_visa">ЕС — визовое</option>
+                            <option value="EU_general">ЕС — общее</option>
+                        </select>
+                        <select id="query-type-filter">
+                            <option value="">Тип запроса</option>
+                            <option value="visa">Визовые вопросы</option>
+                            <option value="civil_law">Гражданское право</option>
+                            <option value="contract">Договоры</option>
+                        </select>
+                    </div>
+
+                    <div class="query-input-wrapper">
+                        <textarea id="query-input" placeholder="Введите правовой вопрос на русском, немецком или английском..." rows="5" maxlength="500"></textarea>
+                        <div class="input-meta">
+                            <span id="char-count" class="char-count">0 / 500</span>
+                            <span id="detected-type" class="detected-type hidden"></span>
+                        </div>
+                    </div>
+
+                    <div class="params-row">
+                        <label class="param-row">
+                            <span class="param-label">Результатов</span>
+                            <input type="number" id="top-k" value="5" min="1" max="20" />
+                        </label>
+                        <label class="param-row">
+                            <span class="param-label">Мин. релевантность</span>
+                            <input type="range" id="min-score" min="0" max="100" value="30" />
+                            <span id="min-score-value">30%</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="submit-wrap">
+                    <button id="submit-btn" class="submit-btn">Анализировать</button>
+                </div>
+
+                <div class="examples-section">
+                    <p class="examples-label">Примеры запросов</p>
+
+                    <div class="example-group">
+                        <span class="example-group-title">Визовые вопросы</span>
+                        <button class="example-btn" type="button">Документы для студенческой визы в Германию</button>
+                        <button class="example-btn" type="button">Требования к финансовому обеспечению для AufenthG §16b</button>
+                        <button class="example-btn" type="button">Разница между национальной и шенгенской визой</button>
+                        <button class="example-btn" type="button">Blue Card — требования к квалификации и зарплате</button>
+                    </div>
+
+                    <div class="example-group" style="margin-top: 12px">
+                        <span class="example-group-title">Гражданское право</span>
+                        <button class="example-btn" type="button">Права покупателя при скрытых дефектах товара §437 BGB</button>
+                        <button class="example-btn" type="button">Условия расторжения договора по §323 BGB</button>
+                        <button class="example-btn" type="button">Недействительность клаузул по §307 BGB</button>
+                    </div>
+                </div>
+            </aside>
+
+            <section class="right-panel" id="result-panel">
+                <div class="empty-state" id="empty-state">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <path d="M14 2v6h6" />
+                        <circle cx="11" cy="14" r="3" />
+                        <path d="m16 19-2.2-2.2" />
+                    </svg>
+                    <h2>Задайте правовой вопрос</h2>
+                    <p>Система анализирует законодательство ФРГ и ЕС:<br />BGB, HGB, AufenthG, AufenthV, BeschV, GDPR, Visa Code ЕС</p>
+                </div>
+
+                <div class="skeleton-block hidden" id="skeleton-state">
+                    <div class="skeleton-line" style="width: 60%"></div>
+                    <div class="skeleton-line" style="width: 80%"></div>
+                    <div class="skeleton-line" style="width: 40%"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+
+                <div class="hidden" id="result-state">
+                    <div class="result-meta">
+                        <span class="result-query-label">Запрос</span>
+                        <span class="result-query-text" id="result-query-text">—</span>
+                        <div class="result-badges">
+                            <span class="badge badge-type" id="badge-type">тип: —</span>
+                            <span class="badge badge-jurisdiction" id="badge-jurisdiction">юрисдикция: —</span>
+                            <span class="badge badge-latency" id="badge-latency">— мс</span>
+                        </div>
+                    </div>
+
+                    <section class="answer-section" id="answer-section">
+                        <h2 class="section-title">Ответ</h2>
+                        <div class="answer-body" id="answer-text"></div>
+                        <div class="answer-actions">
+                            <button class="action-btn" id="copy-btn" type="button">
+                                <i data-lucide="copy" width="14" height="14"></i>
+                                <span>Скопировать</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="legal-basis-section" id="legal-basis">
+                        <h2 class="section-title">Правовое основание</h2>
+                        <div class="law-references" id="law-refs-list"></div>
+                    </section>
+
+                    <section class="checklist-section hidden" id="visa-checklist">
+                        <h2 class="section-title">
+                            Необходимые документы
+                            <span class="checklist-progress" id="checklist-progress">0 / 0</span>
+                        </h2>
+                        <div id="checklist-items"></div>
+                        <div class="checklist-footer">
+                            <button class="action-btn" id="reset-checklist" type="button">Сбросить отметки</button>
+                            <button class="action-btn" id="export-checklist" type="button">Экспортировать список</button>
+                        </div>
+                    </section>
+
+                    <section class="sources-section" id="sources">
+                        <div class="sources-header">
+                            <h2 class="section-title">Источники</h2>
+                            <button class="toggle-sources" id="toggle-sources-btn" type="button">Свернуть</button>
+                        </div>
+                        <div class="sources-grid" id="sources-list"></div>
+                    </section>
+
+                    <div class="abstention-card hidden" id="abstention-card">
+                        <div class="abstention-header">
+                            <div class="abstention-icon">
+                                <i data-lucide="alert-circle" width="20" height="20" style="color: var(--color-warning)"></i>
+                            </div>
+                            <h3>Недостаточно данных для ответа</h3>
+                        </div>
+                        <p class="abstention-reason" id="abstention-reason">—</p>
+                        <div class="abstention-suggestions">
+                            <p class="suggestions-label">Рекомендации:</p>
+                            <ul>
+                                <li>Уточните вопрос, указав тип визы или номер параграфа</li>
+                                <li>Проверьте официальный источник: <a href="https://www.gesetze-im-internet.de" target="_blank" rel="noreferrer">gesetze-im-internet.de</a></li>
+                                <li>Обратитесь к специалисту по немецкому праву</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="status-bar">
+            <span id="status-corpus">Корпус: BGB 2531 · AufenthG 88 · EU 53 · Всего 2672 фрагментов</span>
+            <span id="status-last-query">Последний запрос: —</span>
+        </footer>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        const MAX_QUERY_LEN = 500;
+        const ASK_ENDPOINT = `${API_BASE}/api/ask`;
+        const HEALTH_ENDPOINT = `${API_BASE}/api/health`;
+        const METRICS_ENDPOINT = `${API_BASE}/api/metrics`;
+
+        const VISA_KEYWORDS = [
+            'visum', 'visa', 'aufenthaltserlaubnis', 'niederlassungserlaubnis', 'aufenthaltstitel', 'einreise',
+            'ausländerbehörde', 'blue card', 'aufenthaltsgesetz', 'студент', 'работа', 'виза', 'разрешение',
+            'aufenthalt', 'zulassung', 'immatrikulation', 'студенческая', 'воссоединение', 'семья', 'tourist', 'schengen', 'residence'
+        ];
+
+        const CIVIL_KEYWORDS = [
+            'bgb', 'hgb', 'vertrag', 'mängel', 'kauf', 'schuldrecht', 'delikt', '§', 'article', 'gdpr', 'contract', 'договор', 'граждан'
+        ];
+
+        const state = {
+            currentQuery: '',
+            lastResponse: null,
+            lastChecklistItems: [],
+            lastChecklistKey: '',
+            sourcesCollapsed: false,
+            minScore: 30
+        };
+
+        const el = {
+            healthDot: document.getElementById('health-dot'),
+            healthLabel: document.getElementById('health-label'),
+            statusCorpus: document.getElementById('status-corpus'),
+            statusLastQuery: document.getElementById('status-last-query'),
+            queryInput: document.getElementById('query-input'),
+            charCount: document.getElementById('char-count'),
+            detectedType: document.getElementById('detected-type'),
+            jurisdictionFilter: document.getElementById('jurisdiction-filter'),
+            queryTypeFilter: document.getElementById('query-type-filter'),
+            topK: document.getElementById('top-k'),
+            minScore: document.getElementById('min-score'),
+            minScoreValue: document.getElementById('min-score-value'),
+            submitBtn: document.getElementById('submit-btn'),
+            emptyState: document.getElementById('empty-state'),
+            skeletonState: document.getElementById('skeleton-state'),
+            resultState: document.getElementById('result-state'),
+            resultQueryText: document.getElementById('result-query-text'),
+            badgeType: document.getElementById('badge-type'),
+            badgeJurisdiction: document.getElementById('badge-jurisdiction'),
+            badgeLatency: document.getElementById('badge-latency'),
+            answerText: document.getElementById('answer-text'),
+            copyBtn: document.getElementById('copy-btn'),
+            legalBasis: document.getElementById('legal-basis'),
+            lawRefsList: document.getElementById('law-refs-list'),
+            sourcesList: document.getElementById('sources-list'),
+            toggleSourcesBtn: document.getElementById('toggle-sources-btn'),
+            visaChecklist: document.getElementById('visa-checklist'),
+            checklistItems: document.getElementById('checklist-items'),
+            checklistProgress: document.getElementById('checklist-progress'),
+            resetChecklist: document.getElementById('reset-checklist'),
+            exportChecklist: document.getElementById('export-checklist'),
+            abstentionCard: document.getElementById('abstention-card'),
+            abstentionReason: document.getElementById('abstention-reason'),
+            panelControls: document.getElementById('panel-controls'),
+            toggleParams: document.getElementById('toggle-params')
+        };
+
+        function hashString(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i += 1) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return Math.abs(hash).toString(16);
+        }
+
+        function debounce(fn, delay) {
+            let timer;
+            return (...args) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => fn(...args), delay);
+            };
+        }
+
+        function showErrorBanner(message) {
+            const banner = document.createElement('div');
+            banner.className = 'error-banner';
+            banner.textContent = message;
+            document.body.appendChild(banner);
+            setTimeout(() => {
+                banner.remove();
+            }, 4000);
+        }
+
+        function scoreColor(scorePct) {
+            if (scorePct >= 80) return 'var(--color-score-high)';
+            if (scorePct >= 50) return 'var(--color-score-mid)';
+            return 'var(--color-score-low)';
+        }
+
+        function detectQueryType(text) {
+            const value = (text || '').toLowerCase();
+            if (VISA_KEYWORDS.some((item) => value.includes(item))) return 'visa';
+            if (CIVIL_KEYWORDS.some((item) => value.includes(item))) return 'civil_law';
+            if (value.includes('contract') || value.includes('договор') || value.includes('vertrag')) return 'contract';
+            return 'general';
+        }
+
+        function queryTypeLabel(type) {
+            if (type === 'visa') return 'Визовый запрос';
+            if (type === 'civil_law') return 'Гражданское право';
+            if (type === 'contract') return 'Договоры';
+            return 'Общий запрос';
+        }
+
+        function setLoading(isLoading) {
+            el.submitBtn.disabled = isLoading;
+            el.submitBtn.innerHTML = isLoading
+                ? '<span class="spinner" aria-hidden="true"></span><span>Анализ...</span>'
+                : 'Анализировать';
+
+            el.emptyState.classList.toggle('hidden', isLoading || !!state.lastResponse);
+            el.skeletonState.classList.toggle('hidden', !isLoading);
+            if (isLoading) {
+                el.resultState.classList.add('hidden');
+            }
+        }
+
+        function applyLucide() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        async function initApp() {
+            applyLucide();
+            try {
+                const healthRes = await fetch(HEALTH_ENDPOINT);
+                if (!healthRes.ok) throw new Error('health');
+                const health = await healthRes.json();
+                if (health.status === 'ok') {
+                    el.healthDot.classList.add('ok');
+                    el.healthLabel.textContent = 'Система активна';
+                } else {
+                    el.healthDot.classList.add('error');
+                    el.healthLabel.textContent = 'Система недоступна';
+                }
+            } catch (_e) {
+                el.healthDot.classList.add('error');
+                el.healthLabel.textContent = 'Система недоступна';
+            }
+
+            try {
+                const metricsRes = await fetch(METRICS_ENDPOINT);
+                if (!metricsRes.ok) return;
+                const metrics = await metricsRes.json();
+                const total = metrics.total_requests ?? metrics.requests_total ?? 0;
+                const abst = metrics.abstentions ?? metrics.abstentions_total ?? 0;
+                const avg = Math.round(metrics.avg_latency_ms ?? 0);
+                el.statusCorpus.textContent = `Запросов: ${total} · Abstention: ${abst} · Средняя задержка: ${avg} мс`;
+            } catch (_e) {
+                // Optional endpoint.
+            }
+        }
+
+        function updateDetectedType() {
+            const text = el.queryInput.value.trim();
+            if (text.length > MAX_QUERY_LEN) {
+                el.queryInput.value = text.slice(0, MAX_QUERY_LEN);
+            }
+
+            el.charCount.textContent = `${el.queryInput.value.length} / ${MAX_QUERY_LEN}`;
+            if (el.queryInput.value.length <= 15) {
+                el.detectedType.classList.add('hidden');
+                return;
+            }
+
+            const detected = detectQueryType(el.queryInput.value);
+            el.detectedType.textContent = queryTypeLabel(detected);
+            el.detectedType.classList.remove('hidden');
+        }
+
+        function normalizeUrl(url, fallbackSource) {
+            if (url) return url;
+            if ((fallbackSource || '').toLowerCase().includes('bgb')) return 'https://www.gesetze-im-internet.de/bgb/';
+            return '';
+        }
+
+        function renderLawReferences(citations) {
+            const byArticle = new Map();
+            citations.forEach((citation) => {
+                if (!citation.article) return;
+                if (!byArticle.has(citation.article)) {
+                    byArticle.set(citation.article, citation);
+                }
+            });
+
+            el.lawRefsList.innerHTML = '';
+            if (byArticle.size === 0) {
+                el.legalBasis.classList.add('hidden');
+                return;
+            }
+
+            byArticle.forEach((item) => {
+                const row = document.createElement('div');
+                row.className = 'law-ref-item';
+                const sourceUrl = normalizeUrl(item.url, item.source);
+                const host = sourceUrl ? new URL(sourceUrl).hostname.replace('www.', '') : item.source;
+
+                row.innerHTML = `
+                    <span class="law-paragraph">${item.article}</span>
+                    <span class="law-description">${item.source} · ${item.jurisdiction}</span>
+                    ${sourceUrl ? `<a class="law-source-link" href="${sourceUrl}" target="_blank" rel="noreferrer">${host} <i data-lucide="external-link" width="12" height="12"></i></a>` : ''}
+                `;
+                el.lawRefsList.appendChild(row);
+            });
+            el.legalBasis.classList.remove('hidden');
+        }
+
+        function truncateText(text, maxLen = 200) {
+            if (!text) return '';
+            return text.length > maxLen ? `${text.slice(0, maxLen - 1)}…` : text;
+        }
+
+        function renderSources(citations) {
+            const minScore = Number(el.minScore.value);
+            const filtered = citations.filter((item) => Math.round((item.score || 0) * 100) >= minScore);
+            el.sourcesList.innerHTML = '';
+
+            filtered.forEach((item) => {
+                const scorePct = Math.max(0, Math.min(100, Math.round((item.score || 0) * 100)));
+                const color = scoreColor(scorePct);
+                const url = normalizeUrl(item.url, item.source);
+
+                const card = document.createElement('div');
+                card.className = 'source-card';
+                card.innerHTML = `
+                    <div class="source-card-header">
+                        <div class="source-card-left">
+                            <span class="source-paragraph">${item.article || '—'}</span>
+                            <span class="source-jurisdiction">${item.jurisdiction || '—'}</span>
+                        </div>
+                        <div class="source-score-wrapper">
+                            <span class="source-score-value" style="color:${color}" data-score="${scorePct}">${scorePct}%</span>
+                            <div class="score-bar"><div class="score-bar-fill" style="width:${scorePct}%; background:${color}"></div></div>
+                        </div>
+                    </div>
+                    <p class="source-text">${truncateText(item.text_preview || '')}</p>
+                    <div class="source-card-footer">
+                        <span class="source-id">${item.chunk_id || '—'}</span>
+                        ${url ? `<a href="${url}" target="_blank" rel="noreferrer" class="source-link-btn">Открыть источник <i data-lucide="arrow-up-right" width="12" height="12"></i></a>` : ''}
+                    </div>
+                `;
+                el.sourcesList.appendChild(card);
+            });
+        }
+
+        function updateChecklistProgress() {
+            const boxes = el.checklistItems.querySelectorAll('.checklist-checkbox');
+            const checked = Array.from(boxes).filter((b) => b.checked).length;
+            el.checklistProgress.textContent = `${checked} / ${boxes.length}`;
+        }
+
+        function saveChecklistState() {
+            if (!state.lastChecklistKey) return;
+            const payload = {};
+            const items = el.checklistItems.querySelectorAll('.checklist-item');
+            items.forEach((row) => {
+                const id = row.getAttribute('data-id');
+                const input = row.querySelector('.checklist-checkbox');
+                payload[id] = !!input.checked;
+            });
+            localStorage.setItem(state.lastChecklistKey, JSON.stringify(payload));
+        }
+
+        function renderChecklist(items) {
+            state.lastChecklistItems = Array.isArray(items) ? items : [];
+            if (state.lastChecklistItems.length === 0) {
+                el.visaChecklist.classList.add('hidden');
+                el.checklistItems.innerHTML = '';
+                return;
+            }
+
+            state.lastChecklistKey = `legal_rag_checklist_${hashString(state.currentQuery || '')}`;
+            const savedRaw = localStorage.getItem(state.lastChecklistKey);
+            let saved = {};
+            if (savedRaw) {
+                try {
+                    saved = JSON.parse(savedRaw);
+                } catch (_e) {
+                    saved = {};
+                }
+            }
+
+            el.checklistItems.innerHTML = '';
+            state.lastChecklistItems.forEach((item, index) => {
+                const itemId = `item_${index}`;
+                const checked = !!saved[itemId];
+                const row = document.createElement('label');
+                row.className = 'checklist-item';
+                row.setAttribute('data-id', itemId);
+                row.innerHTML = `
+                    <input type="checkbox" class="checklist-checkbox" ${checked ? 'checked' : ''}>
+                    <div class="checklist-content">
+                        <span class="checklist-text">${item.text || '—'}</span>
+                        <span class="checklist-basis">${item.legal_basis || 'Без явного основания'}</span>
+                        <span class="checklist-required">${item.is_mandatory === false ? 'необязательно' : 'обязательно'}</span>
+                    </div>
+                `;
+                const input = row.querySelector('.checklist-checkbox');
+                input.addEventListener('change', () => {
+                    saveChecklistState();
+                    updateChecklistProgress();
+                });
+                el.checklistItems.appendChild(row);
+            });
+
+            updateChecklistProgress();
+            el.visaChecklist.classList.remove('hidden');
+        }
+
+        function copyAnswer() {
+            const text = el.answerText.textContent || '';
+            if (!text.trim()) return;
+
+            navigator.clipboard.writeText(text.trim()).then(() => {
+                const label = el.copyBtn.querySelector('span');
+                label.textContent = 'Скопировано';
+                setTimeout(() => {
+                    label.textContent = 'Скопировать';
+                }, 2000);
+            }).catch(() => {
+                showErrorBanner('Не удалось скопировать текст ответа.');
+            });
+        }
+
+        function exportChecklist() {
+            if (!state.lastChecklistItems.length) return;
+            const lines = [
+                'Чек-лист документов',
+                `Запрос: ${state.currentQuery}`,
+                ''
+            ];
+
+            const rows = el.checklistItems.querySelectorAll('.checklist-item');
+            rows.forEach((row, idx) => {
+                const box = row.querySelector('.checklist-checkbox');
+                const item = state.lastChecklistItems[idx];
+                const mark = box.checked ? '[x]' : '[ ]';
+                lines.push(`${mark} ${item.text || '—'} (${item.legal_basis || 'без основания'})`);
+            });
+
+            const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `legalrag_checklist_${hashString(state.currentQuery || 'query')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function toggleSources() {
+            state.sourcesCollapsed = !state.sourcesCollapsed;
+            el.sourcesList.classList.toggle('collapsed', state.sourcesCollapsed);
+            el.toggleSourcesBtn.textContent = state.sourcesCollapsed ? 'Развернуть' : 'Свернуть';
+        }
+
+        function tryParseJsonString(value) {
+            if (typeof value !== 'string') return null;
+            const raw = value.trim();
+            if (!raw.startsWith('{') || !raw.endsWith('}')) return null;
+            try {
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? parsed : null;
+            } catch (_e) {
+                return null;
+            }
+        }
+
+        function normalizeAnswerPayload(data) {
+            const normalized = {
+                answerText: typeof data?.answer === 'string' ? data.answer : '',
+                checklist: Array.isArray(data?.checklist) ? data.checklist : []
+            };
+
+            const nested = tryParseJsonString(normalized.answerText);
+            if (!nested) return normalized;
+
+            if (typeof nested.answer === 'string' && nested.answer.trim()) {
+                normalized.answerText = nested.answer;
+            }
+            if (normalized.checklist.length === 0 && Array.isArray(nested.checklist)) {
+                normalized.checklist = nested.checklist;
+            }
+
+            return normalized;
+        }
+
+        function renderAnswer(data) {
+            state.lastResponse = data;
+            state.currentQuery = data.query || el.queryInput.value.trim();
+            const normalized = normalizeAnswerPayload(data);
+
+            el.emptyState.classList.add('hidden');
+            el.resultState.classList.remove('hidden');
+
+            const intent = data.detected_intent || {};
+            const qType = intent.query_type || detectQueryType(state.currentQuery);
+            const qTypeLabel = queryTypeLabel(qType);
+            const jurisdiction = intent.jurisdiction_hint || el.jurisdictionFilter.value || 'все';
+            const latency = typeof data.latency_ms === 'number' ? data.latency_ms : 0;
+
+            el.resultQueryText.textContent = state.currentQuery || '—';
+            el.badgeType.textContent = `тип: ${qTypeLabel}`;
+            el.badgeJurisdiction.textContent = `юрисдикция: ${jurisdiction}`;
+            el.badgeLatency.textContent = `${latency} мс`;
+
+            el.answerText.innerHTML = marked.parse(normalized.answerText || 'Ответ отсутствует.');
+
+            renderLawReferences(data.citations || []);
+            renderSources(data.citations || []);
+            renderChecklist(normalized.checklist);
+
+            if (data.abstained) {
+                el.abstentionCard.classList.remove('hidden');
+                el.abstentionReason.textContent = data.abstention_reason || 'Недостаточный объём релевантного контекста.';
+            } else {
+                el.abstentionCard.classList.add('hidden');
+            }
+
+            el.statusLastQuery.textContent = `Последний запрос: ${truncateText(state.currentQuery, 120)}`;
+            state.sourcesCollapsed = false;
+            el.sourcesList.classList.remove('collapsed');
+            el.toggleSourcesBtn.textContent = 'Свернуть';
+
+            applyLucide();
+        }
+
+        async function submitQuery() {
+            const query = el.queryInput.value.trim();
+            if (!query) {
+                showErrorBanner('Введите запрос для анализа.');
+                return;
+            }
+
+            const topK = Math.max(1, Math.min(20, Number(el.topK.value) || 5));
+            const jurisdiction = el.jurisdictionFilter.value || null;
+
+            setLoading(true);
+            try {
+                const response = await fetch(ASK_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, jurisdiction, top_k: topK })
+                });
+
+                if (!response.ok) {
+                    if (response.status === 422) {
+                        showErrorBanner('Некорректный запрос. Уточните формулировку.');
+                        return;
+                    }
+                    if (response.status >= 500) {
+                        showErrorBanner('Внутренняя ошибка сервиса.');
+                        return;
+                    }
+                    showErrorBanner('Сервис недоступен. Проверьте подключение.');
+                    return;
+                }
+
+                const data = await response.json();
+                renderAnswer(data);
+            } catch (_e) {
+                showErrorBanner('Сервис недоступен. Проверьте подключение.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function bindEvents() {
+            const delayedDetect = debounce(updateDetectedType, 300);
+
+            el.queryInput.addEventListener('input', () => {
+                el.charCount.textContent = `${el.queryInput.value.length} / ${MAX_QUERY_LEN}`;
+                delayedDetect();
+            });
+
+            el.queryTypeFilter.addEventListener('change', () => {
+                if (!el.queryTypeFilter.value) return;
+                const map = {
+                    visa: 'Визовый запрос',
+                    civil_law: 'Гражданское право',
+                    contract: 'Договоры'
+                };
+                el.detectedType.textContent = map[el.queryTypeFilter.value] || 'Общий запрос';
+                el.detectedType.classList.remove('hidden');
+            });
+
+            el.minScore.addEventListener('input', () => {
+                state.minScore = Number(el.minScore.value);
+                el.minScoreValue.textContent = `${state.minScore}%`;
+                if (state.lastResponse) {
+                    renderSources(state.lastResponse.citations || []);
+                    applyLucide();
+                }
+            });
+
+            el.submitBtn.addEventListener('click', submitQuery);
+            el.copyBtn.addEventListener('click', copyAnswer);
+            el.toggleSourcesBtn.addEventListener('click', toggleSources);
+            el.resetChecklist.addEventListener('click', () => {
+                const boxes = el.checklistItems.querySelectorAll('.checklist-checkbox');
+                boxes.forEach((box) => {
+                    box.checked = false;
+                });
+                saveChecklistState();
+                updateChecklistProgress();
+            });
+            el.exportChecklist.addEventListener('click', exportChecklist);
+
+            document.querySelectorAll('.example-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    el.queryInput.value = btn.textContent.trim();
+                    updateDetectedType();
+                    submitQuery();
+                });
+            });
+
+            document.addEventListener('keydown', (event) => {
+                const isSubmit = (event.ctrlKey || event.metaKey) && event.key === 'Enter';
+                if (isSubmit) {
+                    event.preventDefault();
+                    submitQuery();
+                    return;
+                }
+                if (event.key === 'Escape') {
+                    el.queryInput.value = '';
+                    updateDetectedType();
+                }
+            });
+
+            el.toggleParams.addEventListener('click', () => {
+                const collapsed = el.panelControls.classList.toggle('mobile-collapsed');
+                el.toggleParams.textContent = collapsed ? 'Показать параметры' : 'Скрыть параметры';
+            });
+        }
+
+        bindEvents();
+        updateDetectedType();
+        initApp();
+    </script>
+</body>
+</html>

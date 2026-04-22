@@ -1,0 +1,32 @@
+[
+  {
+    "query": "lawful processing legal basis under GDPR",
+    "jurisdiction": "EU",
+    "relevant_titles": ["GDPR Article 6"]
+  },
+  {
+    "query": "principles relating to processing of personal data",
+    "jurisdiction": "EU",
+    "relevant_titles": ["GDPR Article 5"]
+  },
+  {
+    "query": "treu und glauben unangemessen benachteiligen",
+    "jurisdiction": "DE_federal",
+    "relevant_titles": ["BGB § 307"]
+  },
+  {
+    "query": "überraschende klauseln werden nicht vertragsbestandteil",
+    "jurisdiction": "DE_federal",
+    "relevant_titles": ["BGB § 305c"]
+  },
+  {
+    "query": "consent contract legal obligation vital interests",
+    "jurisdiction": "EU",
+    "relevant_titles": ["GDPR Article 6"]
+  },
+  {
+    "query": "data minimisation and purpose limitation",
+    "jurisdiction": "EU",
+    "relevant_titles": ["GDPR Article 5"]
+  }
+]
