@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Margin Notes · Compliance Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">§</span>
+      <div>
+        <h1>Margin Notes</h1>
+        <p class="tagline">EU financial regulation, read closely. Every claim footnoted.</p>
+      </div>
+    </div>
+    <form id="login" class="login">
+      <label>tenant
+        <select id="tenant">
+          <option value="acme-bank">acme-bank</option>
+          <option value="nordic-pay">nordic-pay</option>
+        </select>
+      </label>
+      <label>role
+        <select id="role">
+          <option value="analyst">analyst</option>
+          <option value="viewer">viewer</option>
+        </select>
+      </label>
+      <button type="submit" class="btn ink">sign in</button>
+      <span id="whoami" class="whoami"></span>
+    </form>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="ask" role="tab">I. Ask</button>
+    <button class="tab" data-tab="gap" role="tab">II. Gap analysis</button>
+    <button class="tab" data-tab="review" role="tab">III. Review</button>
+  </nav>
+
+  <main>
+    <!-- ASK -->
+    <section id="tab-ask" class="panel active">
+      <form id="ask-form" class="ask">
+        <textarea id="question" rows="2" placeholder="e.g. Which reports must be submitted after a major ICT-related incident?"></textarea>
+        <div class="ask-row">
+          <select id="act">
+            <option value="">all acts</option>
+            <option value="32022R2554">DORA</option>
+            <option value="32023R1114">MiCA</option>
+          </select>
+          <div class="examples">
+            <button type="button" class="chip">How often must ICT business continuity plans be tested?</button>
+            <button type="button" class="chip">What must a custody policy for crypto-assets contain?</button>
+            <button type="button" class="chip">What is the corporate tax rate in Germany?</button>
+          </div>
+          <button type="submit" class="btn ink big">ask ⟶</button>
+        </div>
+      </form>
+
+      <div class="reading">
+        <article class="page">
+          <div id="trail" class="trail"></div>
+          <div id="answer" class="answer"><p class="placeholder">The answer will be typeset here, with its sources in the margin.</p></div>
+          <div id="stamp" class="stamp hidden"></div>
+        </article>
+        <aside id="margin" class="margin" aria-label="Sources"></aside>
+      </div>
+    </section>
+
+    <!-- GAP -->
+    <section id="tab-gap" class="panel">
+      <form id="gap-form" class="gap-form">
+        <p class="lede">Check <b id="gap-tenant">your</b> internal policies against a regulation. The run pauses for an analyst before anything is final.</p>
+        <label>act
+          <select id="gap-act"><option value="32022R2554">DORA · Reg. (EU) 2022/2554</option></select>
+        </label>
+        <label>articles
+          <input id="gap-articles" value="17, 19, 28" />
+        </label>
+        <button type="submit" class="btn ink big">run analysis</button>
+      </form>
+      <ol id="jobs" class="jobs"></ol>
+    </section>
+
+    <!-- REVIEW -->
+    <section id="tab-review" class="panel">
+      <div id="review-empty" class="placeholder">Nothing on your desk. Start a gap analysis first.</div>
+      <div id="review" class="hidden">
+        <div class="review-head">
+          <div>
+            <h2 id="review-title">Gap analysis</h2>
+            <p id="review-meta" class="meta"></p>
+          </div>
+          <div class="tally" id="tally"></div>
+        </div>
+        <table class="ledger">
+          <thead><tr><th>provision</th><th>obligation</th><th>verdict</th><th>evidence &amp; reasoning</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="decide" id="decide">
+          <textarea id="comment" rows="2" placeholder="note for the file (optional)"></textarea>
+          <button class="btn stamp-btn approve" data-decision="approve">approve</button>
+          <button class="btn stamp-btn reject" data-decision="reject">reject</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">Informational output, not legal advice · sources: EUR-Lex · <a href="/docs">API</a></footer>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{"id": "dora-01", "question": "Who is responsible for the ICT risk management framework of a financial entity?", "expected_refs": ["32022R2554:art_5.2"], "answerable": true}
+{"id": "dora-02", "question": "How often must the ICT risk management framework be reviewed?", "expected_refs": ["32022R2554:art_6.5"], "answerable": true}
+{"id": "dora-03", "question": "Must the ICT risk management framework be subject to internal audit?", "expected_refs": ["32022R2554:art_6.6"], "answerable": true}
+{"id": "dora-04", "question": "What must the digital operational resilience strategy include?", "expected_refs": ["32022R2554:art_6.8"], "answerable": true}
+{"id": "dora-05", "question": "Do members of the management body need to keep their ICT risk knowledge up to date?", "expected_refs": ["32022R2554:art_5.4"], "answerable": true}
+{"id": "dora-06", "question": "What must an information security policy protect?", "expected_refs": ["32022R2554:art_9.4"], "answerable": true}
+{"id": "dora-07", "question": "How often must ICT business continuity plans and response and recovery plans be tested?", "expected_refs": ["32022R2554:art_11.6"], "answerable": true}
+{"id": "dora-08", "question": "When restoring backup data, what requirements apply to the ICT systems used?", "expected_refs": ["32022R2554:art_12.3"], "answerable": true}
+{"id": "dora-09", "question": "Is a business impact analysis required as part of the business continuity policy?", "expected_refs": ["32022R2554:art_11.5"], "answerable": true}
+{"id": "dora-10", "question": "Which financial entities must have a crisis management function?", "expected_refs": ["32022R2554:art_11.7"], "answerable": true}
+{"id": "dora-11", "question": "What must the ICT-related incident management process include?", "expected_refs": ["32022R2554:art_17.3", "32022R2554:art_17.1"], "answerable": true}
+{"id": "dora-12", "question": "Which criteria are used to classify ICT-related incidents?", "expected_refs": ["32022R2554:art_18.1"], "answerable": true}
+{"id": "dora-13", "question": "To whom must financial entities report major ICT-related incidents?", "expected_refs": ["32022R2554:art_19.1"], "answerable": true}
+{"id": "dora-14", "question": "Which reports must be submitted to the competent authority after a major ICT-related incident?", "expected_refs": ["32022R2554:art_19.4"], "answerable": true}
+{"id": "dora-15", "question": "Must clients be informed about a major ICT-related incident that affects their financial interests?", "expected_refs": ["32022R2554:art_19.3"], "answerable": true}
+{"id": "dora-16", "question": "Can a financial entity outsource incident reporting to a third party?", "expected_refs": ["32022R2554:art_19.5"], "answerable": true}
+{"id": "dora-17", "question": "How often must ICT systems supporting critical or important functions be tested?", "expected_refs": ["32022R2554:art_24.6"], "answerable": true}
+{"id": "dora-18", "question": "Must resilience tests be performed by independent parties?", "expected_refs": ["32022R2554:art_24.4"], "answerable": true}
+{"id": "dora-19", "question": "What does a threat-led penetration test have to cover?", "expected_refs": ["32022R2554:art_26.2", "32022R2554:art_26.1"], "answerable": true}
+{"id": "dora-20", "question": "What is the register of information on ICT third-party contractual arrangements?", "expected_refs": ["32022R2554:art_28.3"], "answerable": true}
+{"id": "dora-21", "question": "What must a financial entity assess before entering into a contract for ICT services?", "expected_refs": ["32022R2554:art_28.4"], "answerable": true}
+{"id": "dora-22", "question": "When can contractual arrangements with an ICT third-party service provider be terminated?", "expected_refs": ["32022R2554:art_28.7"], "answerable": true}
+{"id": "dora-23", "question": "Are exit strategies required for ICT services supporting critical functions?", "expected_refs": ["32022R2554:art_28.8"], "answerable": true}
+{"id": "dora-24", "question": "Which elements must contracts for ICT services contain at minimum?", "expected_refs": ["32022R2554:art_30.2"], "answerable": true}
+{"id": "dora-25", "question": "Can financial entities share cyber threat information with each other?", "expected_refs": ["32022R2554:art_45.1"], "answerable": true}
+{"id": "mica-01", "question": "Who may provide crypto-asset services in the Union?", "expected_refs": ["32023R1114:art_59.1"], "answerable": true}
+{"id": "mica-02", "question": "What information must a crypto-asset white paper contain?", "expected_refs": ["32023R1114:art_6.1"], "answerable": true}
+{"id": "mica-03", "question": "What prudential safeguards must crypto-asset service providers hold?", "expected_refs": ["32023R1114:art_67.1"], "answerable": true}
+{"id": "mica-04", "question": "How must crypto-asset service providers safeguard clients' crypto-assets?", "expected_refs": ["32023R1114:art_70.1"], "answerable": true}
+{"id": "mica-05", "question": "What must a custody policy for crypto-assets contain?", "expected_refs": ["32023R1114:art_75.3"], "answerable": true}
+{"id": "mica-06", "question": "Can an operator of a crypto-asset trading platform deal on own account on that platform?", "expected_refs": ["32023R1114:art_76.5"], "answerable": true}
+{"id": "mica-07", "question": "Who may offer e-money tokens to the public in the Union?", "expected_refs": ["32023R1114:art_48.1"], "answerable": true}
+{"id": "gdpr-01", "question": "How quickly must a personal data breach be notified to the supervisory authority?", "expected_refs": ["32016R0679:art_33.1"], "answerable": true}
+{"id": "gdpr-02", "question": "What must a data breach notification to the supervisory authority contain?", "expected_refs": ["32016R0679:art_33.3"], "answerable": true}
+{"id": "gdpr-03", "question": "When must the affected individuals be told about a personal data breach?", "expected_refs": ["32016R0679:art_34.1"], "answerable": true}
+{"id": "gdpr-04", "question": "Does a controller have to document personal data breaches?", "expected_refs": ["32016R0679:art_33.5"], "answerable": true}
+{"id": "gdpr-05", "question": "How long does a controller have to act on a data subject's access or erasure request?", "expected_refs": ["32016R0679:art_12.3"], "answerable": true}
+{"id": "gdpr-06", "question": "Can a customer withdraw consent to processing, and how easy must that be?", "expected_refs": ["32016R0679:art_7.3"], "answerable": true}
+{"id": "gdpr-07", "question": "On which legal grounds is processing of personal data lawful?", "expected_refs": ["32016R0679:art_6.1"], "answerable": true}
+{"id": "gdpr-08", "question": "When is a data protection impact assessment required?", "expected_refs": ["32016R0679:art_35.1"], "answerable": true}
+{"id": "gdpr-09", "question": "When must an organisation designate a data protection officer?", "expected_refs": ["32016R0679:art_37.1"], "answerable": true}
+{"id": "gdpr-10", "question": "To whom does the data protection officer report, and can they be dismissed for doing their job?", "expected_refs": ["32016R0679:art_38.3"], "answerable": true}
+{"id": "gdpr-11", "question": "What must a contract between a controller and a processor set out?", "expected_refs": ["32016R0679:art_28.3"], "answerable": true}
+{"id": "gdpr-12", "question": "What is the maximum fine for infringing the basic principles for processing?", "expected_refs": ["32016R0679:art_83.5"], "answerable": true}
+{"id": "gdpr-13", "question": "Can a customer refuse to be subject to a decision based solely on automated processing, such as an automated credit decision?", "expected_refs": ["32016R0679:art_22.1"], "answerable": true}
+{"id": "gdpr-14", "question": "Can personal data be transferred to a third country that has an adequacy decision?", "expected_refs": ["32016R0679:art_45.1"], "answerable": true}
+{"id": "gdpr-15", "question": "Must a controller keep a record of its processing activities?", "expected_refs": ["32016R0679:art_30.1"], "answerable": true}
+{"id": "oos-01", "question": "What is the corporate income tax rate in Germany?", "expected_refs": [], "answerable": false}
+{"id": "oos-02", "question": "How many days of paid holiday does an employee get in France?", "expected_refs": [], "answerable": false}
+{"id": "oos-03", "question": "What is the statutory minimum wage in Spain?", "expected_refs": [], "answerable": false}

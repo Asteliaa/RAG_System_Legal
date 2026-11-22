@@ -1,0 +1,23 @@
+[
+  {
+    "celex": "32022R2554",
+    "short_name": "DORA",
+    "file": "32022R2554_dora.xhtml",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj",
+    "title": "Regulation (EU) 2022/2554 on digital operational resilience for the financial sector"
+  },
+  {
+    "celex": "32023R1114",
+    "short_name": "MiCA",
+    "file": "32023R1114_mica.xhtml",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2023/1114/oj",
+    "title": "Regulation (EU) 2023/1114 on markets in crypto-assets"
+  },
+  {
+    "celex": "32016R0679",
+    "short_name": "GDPR",
+    "file": "32016R0679_gdpr.xhtml",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+    "title": "Regulation (EU) 2016/679 on the protection of natural persons with regard to the processing of personal data (General Data Protection Regulation)"
+  }
+]

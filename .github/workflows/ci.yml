@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:          # every commit on every branch runs the tests and both eval gates
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Unit tests and the eval gate run fully offline: in-memory index, hashing embeddings,
+  # lexical reranker and the deterministic fake LLM (no API keys in CI).
+  LLM_PROVIDER: fake
+  EMBEDDING_PROVIDER: hashing
+  RERANKER_PROVIDER: lexical
+  SEARCH_BACKEND: memory
+  STORAGE_BACKEND: memory
+  KV_BACKEND: memory
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
+  retrieval-gate:
+    # Quality gate: fails the build if retrieval hit@5 on the golden set regresses.
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run compliance-eval retrieval --seed --modes bm25 hybrid hybrid+rerank --min-hit5 0.85
+      - uses: actions/upload-artifact@v4
+        with: { name: eval-report, path: eval/reports/*.json }
+
+  generation-gate:
+    # Quality gate on the full agent graph (router, Q&A agent, verifier) with the offline
+    # model: fails if citation accuracy on the golden set drops below 0.70.
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run compliance-eval generation --seed --min-citation-accuracy 0.70
+      - uses: actions/upload-artifact@v4
+        with: { name: generation-report, path: eval/reports/*.json }
+
+  postgres-migrations:
+    # Applies the Alembic migration to real PostgreSQL + pgvector and ingests DORA.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: compliance, POSTGRES_PASSWORD: compliance, POSTGRES_DB: compliance }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U compliance" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://compliance:compliance@localhost:5432/compliance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run alembic upgrade head
+      - run: uv run compliance-ingest seed --acts DORA
+      - run: uv run compliance-ingest obligations --celex 32022R2554 --articles 19
+      - run: uv run alembic downgrade base
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: lint-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          target: app
+          push: false
+          tags: compliance-assistant:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

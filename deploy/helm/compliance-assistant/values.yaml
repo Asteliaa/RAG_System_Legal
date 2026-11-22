@@ -1,0 +1,44 @@
+# Minimal chart for EKS. Data stores are managed AWS services, referenced by config:
+# RDS PostgreSQL (pgvector), Amazon OpenSearch, S3, DynamoDB, SageMaker / model-server.
+image:
+  repository: 123456789012.dkr.ecr.eu-central-1.amazonaws.com/compliance-assistant
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  # IRSA role granting S3, DynamoDB and OpenSearch access (no static AWS keys in pods).
+  roleArn: ""
+
+config:
+  SEARCH_BACKEND: opensearch
+  OPENSEARCH_URL: https://search-compliance.eu-central-1.es.amazonaws.com
+  STORAGE_BACKEND: s3
+  S3_BUCKET: compliance-documents
+  KV_BACKEND: dynamodb
+  EMBEDDING_PROVIDER: remote
+  RERANKER_PROVIDER: remote
+  MODEL_SERVER_URL: http://model-server:8080
+  LLM_PROVIDER: openai_compatible
+  LLM_BASE_URL: http://vllm:8000/v1
+  LLM_MODEL: Qwen/Qwen3-8B
+  LLM_SMALL_MODEL: Qwen/Qwen3-4B-Instruct-2507
+  ENABLE_DEV_TOKEN_ENDPOINT: "false"
+
+# Secret with DATABASE_URL, JWT_SECRET, LLM_API_KEY (e.g. synced by External Secrets).
+existingSecret: compliance-assistant-secrets
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
+
+worker:
+  replicas: 1
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1Gi }
+
+mcp:
+  enabled: false

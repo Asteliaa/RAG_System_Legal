@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+# local-only material, never published
+# generated
+eval/reports/*.json
+eval/reports/*.jsonl
+!eval/reports/.gitkeep
+mlruns/
+demo.db
+*.log

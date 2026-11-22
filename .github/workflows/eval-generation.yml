@@ -1,0 +1,51 @@
+name: Generation eval (real LLM + RAGAS)
+
+# Calls the Hugging Face Inference API, so it runs only after a merge to main or by hand,
+# never on pull requests. PRs get the offline checks in ci.yml (pytest + retrieval gate).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      questions:
+        description: "Number of golden questions (out-of-scope ones are always included)"
+        default: "25"
+
+concurrency:
+  group: eval-generation
+  cancel-in-progress: false
+
+jobs:
+  generation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      LLM_PROVIDER: huggingface
+      # Retrieval stays CPU-cheap here (no 4.5 GB model download on every run); the
+      # bge-m3 + reranker retrieval numbers come from `make eval` on the full stack.
+      EMBEDDING_PROVIDER: hashing
+      RERANKER_PROVIDER: lexical
+      SEARCH_BACKEND: memory
+      STORAGE_BACKEND: memory
+      KV_BACKEND: memory
+      DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - name: Skip without the HF_TOKEN secret
+        if: env.HF_TOKEN == ''
+        run: echo "::notice::HF_TOKEN secret is not set; skipping the generation eval."
+      - uses: actions/checkout@v4
+        if: env.HF_TOKEN != ''
+      - uses: astral-sh/setup-uv@v6
+        if: env.HF_TOKEN != ''
+        with: { enable-cache: true }
+      - if: env.HF_TOKEN != ''
+        run: uv sync --frozen --extra eval
+      - if: env.HF_TOKEN != ''
+        run: >-
+          uv run compliance-eval generation --seed --ragas
+          --limit ${{ inputs.questions || '25' }}
+          --min-citation-accuracy 0.6
+      - uses: actions/upload-artifact@v4
+        if: always() && env.HF_TOKEN != ''
+        with: { name: generation-report, path: eval/reports/*.json }

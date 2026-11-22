@@ -1,0 +1,133 @@
+# Local stand-in for the AWS deployment:
+#   RDS PostgreSQL + pgvector -> postgres     Amazon OpenSearch -> opensearch
+#   S3 -> seaweedfs (S3 API)                   DynamoDB -> dynamodb-local
+#   SageMaker endpoint -> model-server         Lambda ingestion -> init (same handlers)
+#   EKS deployments -> api, worker, mcp        MLflow on EC2 -> mlflow
+#
+#   cp .env.example .env    # add HF_TOKEN, or set LLM_PROVIDER=fake for an offline demo
+#   docker compose up --build
+#   open http://localhost:8000
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://compliance:compliance@postgres:5432/compliance
+  SEARCH_BACKEND: opensearch
+  OPENSEARCH_URL: http://opensearch:9200
+  STORAGE_BACKEND: s3
+  S3_ENDPOINT_URL: http://s3:8333
+  AWS_ACCESS_KEY_ID: localdev
+  AWS_SECRET_ACCESS_KEY: localdev
+  KV_BACKEND: dynamodb
+  DYNAMODB_ENDPOINT_URL: http://dynamodb:8000
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-remote}
+  RERANKER_PROVIDER: ${RERANKER_PROVIDER:-remote}
+  MODEL_SERVER_URL: http://model-server:8080
+  LLM_PROVIDER: ${LLM_PROVIDER:-huggingface}
+  LLM_BASE_URL: ${LLM_BASE_URL:-https://router.huggingface.co/v1}
+  LLM_API_KEY: ${HF_TOKEN:-}
+  LLM_MODEL: ${LLM_MODEL:-Qwen/Qwen3-8B}
+  LLM_SMALL_MODEL: ${LLM_SMALL_MODEL:-Qwen/Qwen3-4B-Instruct-2507}
+  JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me-0123456789}
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: compliance
+      POSTGRES_PASSWORD: compliance
+      POSTGRES_DB: compliance
+    ports: ["${POSTGRES_PORT:-5432}:5432"]  # set POSTGRES_PORT if a local PostgreSQL holds 5432
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U compliance"]
+      interval: 3s
+      retries: 30
+
+  opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports: ["9200:9200"]
+    volumes: [osdata:/usr/share/opensearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 5s
+      retries: 40
+
+  # S3-compatible object store (Apache-2.0). No identities configured, so any key works.
+  s3:
+    image: chrislusf/seaweedfs:3.97
+    command: server -s3 -dir=/data
+    ports: ["8333:8333"]
+    volumes: [s3data:/data]
+
+  dynamodb:
+    image: amazon/dynamodb-local:2.5.2
+    command: -jar DynamoDBLocal.jar -sharedDb -dbPath /home/dynamodblocal/data
+    user: root
+    ports: ["8001:8000"]
+    volumes: [dynamodata:/home/dynamodblocal/data]
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.20.3
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --default-artifact-root /mlflow/artifacts
+    ports: ["${MLFLOW_PORT:-5000}:5000"]
+    volumes: [mlflowdata:/mlflow]
+
+  model-server:
+    build: { context: ., dockerfile: deploy/Dockerfile, target: model-server }
+    image: compliance-assistant-models:local
+    ports: ["8080:8080"]
+    volumes: [hfcache:/models]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8080/health')\""]
+      interval: 10s
+      retries: 60
+      start_period: 60s
+
+  # Migrations + seed ingestion (the Lambda handlers, run once).
+  init:
+    build: { context: ., dockerfile: deploy/Dockerfile, target: app }
+    image: compliance-assistant:local
+    environment: *app-env
+    command: sh -c "alembic upgrade head && compliance-ingest seed"
+    depends_on:
+      postgres: { condition: service_healthy }
+      opensearch: { condition: service_healthy }
+      s3: { condition: service_started }
+      dynamodb: { condition: service_started }
+      model-server: { condition: service_healthy }
+
+  api:
+    image: compliance-assistant:local
+    environment: *app-env
+    ports: ["8000:8000"]
+    depends_on:
+      init: { condition: service_completed_successfully }
+
+  worker:
+    image: compliance-assistant:local
+    environment: *app-env
+    command: python -m compliance_assistant.worker
+    depends_on:
+      init: { condition: service_completed_successfully }
+
+  mcp:
+    image: compliance-assistant:local
+    environment: *app-env
+    command: compliance-mcp --http 8765
+    ports: ["8765:8765"]
+    profiles: [mcp]
+    depends_on:
+      init: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
+  osdata:
+  s3data:
+  dynamodata:
+  mlflowdata:
+  hfcache:
