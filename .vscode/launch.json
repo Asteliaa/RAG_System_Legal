@@ -6,7 +6,7 @@
       "type": "debugpy",
       "request": "launch",
       "module": "uvicorn",
-      "args": ["visa_agent.api.main:app", "--reload", "--port", "8000"],
+      "args": ["compliance_assistant.api.app:app", "--reload", "--port", "8000"],
       "envFile": "${workspaceFolder}/.env",
       "justMyCode": true
     },
